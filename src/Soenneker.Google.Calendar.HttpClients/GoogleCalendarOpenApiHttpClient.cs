@@ -12,6 +12,8 @@ using Soenneker.Utils.HttpClientCache.Abstract;
 namespace Soenneker.Google.Calendar.HttpClients;
 public sealed class GoogleCalendarOpenApiHttpClient : IGoogleCalendarOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(GoogleCalendarOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -25,7 +27,7 @@ public sealed class GoogleCalendarOpenApiHttpClient : IGoogleCalendarOpenApiHttp
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(GoogleCalendarOpenApiHttpClient), (config: _config, baseUrl: _config["Calendar:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Calendar:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
             var apiKey = state.config.GetValueStrict<string>("Google:Calendar:AccessToken");
             string authHeaderName = state.config["Calendar:AuthHeaderName"] ?? "Authorization";
@@ -45,11 +47,11 @@ public sealed class GoogleCalendarOpenApiHttpClient : IGoogleCalendarOpenApiHttp
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(GoogleCalendarOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(GoogleCalendarOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }
