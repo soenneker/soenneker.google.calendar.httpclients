@@ -29,7 +29,7 @@ public sealed class GoogleCalendarOpenApiHttpClient : IGoogleCalendarOpenApiHttp
     {
         return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Calendar:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
-            var apiKey = state.config["Google:Calendar:AccessToken"] ?? throw new System.InvalidOperationException("Missing configuration value: Google:Calendar:AccessToken");
+            var apiKey = state.config.GetValueStrict<string>("Google:Calendar:AccessToken");
             string authHeaderName = state.config["Calendar:AuthHeaderName"] ?? "Authorization";
             string authHeaderValueTemplate = state.config["Calendar:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
