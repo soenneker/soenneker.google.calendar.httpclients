@@ -17,7 +17,7 @@ public sealed class GoogleCalendarOpenApiHttpClient : IGoogleCalendarOpenApiHttp
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
-    private const string _prodBaseUrl = "https://www.googleapis.com/calendar/v3/";
+    private static readonly Uri _prodBaseUrl = new("https://www.googleapis.com/calendar/v3/");
 
     public GoogleCalendarOpenApiHttpClient(IHttpClientCache httpClientCache, IConfiguration config)
     {
@@ -27,16 +27,16 @@ public sealed class GoogleCalendarOpenApiHttpClient : IGoogleCalendarOpenApiHttp
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Calendar:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, _config, static config =>
         {
-            var apiKey = state.config.GetStringStrict("Google:Calendar:AccessToken");
-            string authHeaderName = state.config["Calendar:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = state.config["Calendar:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("Google:Calendar:AccessToken");
+            string authHeaderName = config["Calendar:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["Calendar:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             return new HttpClientOptions
             {
-                BaseAddress = new Uri(state.baseUrl),
+                BaseAddress = config["Calendar:ClientBaseUrl"] is { } url ? new Uri(url) : _prodBaseUrl,
                 DefaultRequestHeaders = new Dictionary<string, string>
                 {
                     {authHeaderName, authHeaderValue},
